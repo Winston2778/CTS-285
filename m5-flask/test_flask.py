@@ -67,3 +67,24 @@ def test_invalid_answer_does_not_use_a_try(client, store):
     bad = answer(client, pid, "abc")
     assert bad.status_code == 400 and "whole number" in bad.get_data(as_text=True)
     assert store.get(pid)["attempts"] == []
+
+
+def browser_refresh(client, response, post_url, post_data):
+    """Re-send what the browser would send on reload: the redirect target if the
+    POST redirected (Post/Redirect/Get), otherwise the same POST again."""
+    if response.status_code in (301, 302, 303):
+        return client.get(response.headers["Location"])
+    return client.post(post_url, data=post_data)
+
+
+def test_us02_reloading_the_result_page_does_not_use_up_the_second_try(client, store):
+    """US-02: a wrong answer earns ONE more try. A page reload is not the student
+    making that attempt."""
+    pid = start(client)
+    url = f"/problem/{pid}/answer"
+    first = client.post(url, data={"answer": "40"})
+    reloaded = browser_refresh(client, first, url, {"answer": "40"})
+    assert len(store.get(pid)["attempts"]) == 1, "reload consumed the second try"
+    assert store.get(pid)["outcome"] is None
+    page = reloaded.get_data(as_text=True)
+    assert "WRONG" in page and "1 try left" in page and "correct result" not in page

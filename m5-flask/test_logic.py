@@ -61,6 +61,21 @@ def test_unsupported_problems_rejected():
     assert raises(logic.start_problem, s, "seven plus two")
 
 
+def test_problem_status_is_read_only_and_keeps_the_reveal_rule():
+    """Added in M5 (needed after a Flask redirect). Does not use a try."""
+    s, pid = new("6 x 7")
+    assert logic.problem_status(s, pid)["verdict"] is None
+    logic.submit_answer(s, pid, "40")
+    for _ in range(3):  # repeated reads change nothing
+        st = logic.problem_status(s, pid)
+        assert st["verdict"] == "wrong" and st["tries_left"] == 1
+        assert st["correct_result"] is None and not st["finished"]
+    logic.submit_answer(s, pid, "41")
+    st = logic.problem_status(s, pid)
+    assert st["finished"] and st["correct_result"] == 42
+    assert raises(logic.problem_status, s, 999)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

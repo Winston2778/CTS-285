@@ -5,7 +5,7 @@ here, and no arithmetic. The store is created once and handed to the logic.
 
 Run:   flask --app app run          (Codespaces: add --debug if you want reload)
 """
-from flask import Flask, render_template, request
+from flask import Flask, redirect, render_template, request, url_for
 
 from dataman import logic
 from dataman.store import InMemoryStore
@@ -26,22 +26,28 @@ def create_app(store=None):
             started = logic.start_problem(app.config["STORE"], text)
         except logic.RuleError as err:
             return render_template("start.html", error=str(err), text=text), 400
-        return render_template(
-            "problem.html", problem=text.strip(), problem_id=started["problem_id"],
-            tries_left=started["tries_left"], result=None, error=None)
+        return redirect(url_for("show", problem_id=started["problem_id"]), 303)
+
+    @app.get("/problem/<int:problem_id>")
+    def show(problem_id):
+        return render_problem(problem_id)
 
     @app.post("/problem/<int:problem_id>/answer")
     def answer(problem_id):
         try:
-            result = logic.submit_answer(
+            logic.submit_answer(
                 app.config["STORE"], problem_id, request.form.get("answer", ""))
         except logic.RuleError as err:
-            return render_template(
-                "problem.html", problem="", problem_id=problem_id,
-                tries_left=None, result=None, error=str(err)), 400
-        return render_template(
-            "problem.html", problem="", problem_id=problem_id,
-            tries_left=result["tries_left"], result=result, error=None)
+            return render_problem(problem_id, error=str(err)), 400
+        # Post/Redirect/Get: a reload re-requests this GET, not the answer.
+        return redirect(url_for("show", problem_id=problem_id), 303)
+
+    def render_problem(problem_id, error=None):
+        try:
+            status = logic.problem_status(app.config["STORE"], problem_id)
+        except logic.RuleError as err:
+            return render_template("start.html", error=str(err), text=""), 404
+        return render_template("problem.html", status=status, error=error)
 
     return app
 

@@ -103,3 +103,27 @@ def submit_answer(store, problem_id, answer_text):
         "finished": record["outcome"] is not None,
         "correct_result": correct if record["outcome"] == REVEALED else None,
     }
+
+
+def problem_status(store, problem_id):
+    """Read-only view of a problem for an interface that must re-display it
+    (e.g. after a redirect or page reload). Changes nothing.
+
+    Added in M5: Flask requests are separate, so the page can no longer rely on
+    the return value of the submit call. Same reveal rule as submit_answer:
+    `correct_result` only once the problem is revealed.
+    """
+    record = store.get(problem_id)
+    if record is None:
+        raise RuleError(f"No problem with id {problem_id}.")
+    correct = correct_result(record["left"], record["op"], record["right"])
+    last = record["attempts"][-1] if record["attempts"] else None
+    verdict = None if last is None else (RIGHT if last == correct else WRONG)
+    return {
+        "problem_id": record["id"],
+        "problem_text": f"{record['left']} {record['op']} {record['right']}",
+        "verdict": verdict,
+        "tries_left": _tries_left(record),
+        "finished": record["outcome"] is not None,
+        "correct_result": correct if record["outcome"] == REVEALED else None,
+    }

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block body %}
+{% if problem %}<p class="problem">Problem: {{ problem }}</p>{% endif %}
+{% if error %}<p role="alert" class="error">! {{ error }}</p>{% endif %}
+{% if result %}
+  {% if result.verdict == "right" %}
+    <p class="verdict right">&#10004; RIGHT</p>
+  {% else %}
+    <p class="verdict wrong">&#10008; WRONG</p>
+    {% if result.correct_result is not none %}
+      <p class="reveal">The correct result is {{ result.correct_result }}.</p>
+    {% endif %}
+  {% endif %}
+{% endif %}
+{% if result and result.finished %}
+  <p><a href="/">Try another problem</a></p>
+{% else %}
+  {% if result %}<p>Try again on the same problem.</p>{% endif %}
+  <form method="post" action="/problem/{{ problem_id }}/answer">
+    <label>Your answer{% if tries_left is not none %} ({{ tries_left }} {{ "try" if tries_left == 1 else "tries" }} left){% endif %}:
+      <input name="answer" autofocus></label>
+    <button type="submit">Check</button>
+  </form>
+{% endif %}
+{% endblock %}

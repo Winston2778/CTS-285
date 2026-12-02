@@ -67,10 +67,13 @@ def _tries_left(record):
     return MAX_TRIES - len(record["attempts"])
 
 
-def start_problem(store, problem_text):
+def start_problem(store, problem_text, set_id=None):
+    """`set_id` (added for US-04) says which practice set the problem belongs to.
+    None means a stand-alone problem, which is exactly the M4/M5 behavior."""
     left, op, right = parse_problem(problem_text)
     record = store.add(
-        {"left": left, "op": op, "right": right, "attempts": [], "outcome": None}
+        {"left": left, "op": op, "right": right, "attempts": [], "outcome": None,
+         "set_id": set_id}
     )
     return {"problem_id": record["id"], "tries_left": _tries_left(record)}
 
@@ -122,8 +125,66 @@ def problem_status(store, problem_id):
     return {
         "problem_id": record["id"],
         "problem_text": f"{record['left']} {record['op']} {record['right']}",
+        "set_id": record.get("set_id"),
         "verdict": verdict,
         "tries_left": _tries_left(record),
         "finished": record["outcome"] is not None,
         "correct_result": correct if record["outcome"] == REVEALED else None,
     }
+
+
+# ---------------------------------------------------------------------------
+# US-04 / FR-03: score after a set of 10 problems (added in M5, extension)
+#
+# STATE DECISION: a set is its own small record ({"size"}) kept in a SECOND
+# store instance of the same class, so set ids and problem ids cannot collide.
+# Which problems belong to a set is stored on the PROBLEM (its `set_id`).
+# The score is DERIVED from the problems' outcomes, never stored, so it cannot
+# disagree with what the system marked right (US-04 criterion 3).
+# ---------------------------------------------------------------------------
+SET_SIZE = 10
+
+
+def start_set(set_store):
+    record = set_store.add({"size": SET_SIZE})
+    return {"set_id": record["id"], "size": record["size"]}
+
+
+def _members(problem_store, set_id):
+    members = [r for r in problem_store.list_all() if r.get("set_id") == set_id]
+    return sorted(members, key=lambda r: r["id"])
+
+
+def set_progress(problem_store, set_store, set_id):
+    """Where a set stands. `right` and `tried` are None until the set ends, so an
+    interface cannot show a score early (same discipline as `correct_result`)."""
+    record = set_store.get(set_id)
+    if record is None:
+        raise RuleError(f"No set with id {set_id}.")
+    size = record["size"]
+    members = _members(problem_store, set_id)
+    finished = [r for r in members if r["outcome"] is not None]
+    open_problems = [r for r in members if r["outcome"] is None]
+    complete = len(members) == size and not open_problems
+    return {
+        "set_id": set_id,
+        "size": size,
+        "started": len(members),
+        "finished": len(finished),
+        "complete": complete,
+        "current_problem_id": open_problems[0]["id"] if open_problems else None,
+        # "right" = what the system marked right (on try 1 or try 2);
+        # a revealed problem is not right. "tried" = problems with an attempt.
+        "right": sum(1 for r in members if r["outcome"] == RIGHT) if complete else None,
+        "tried": sum(1 for r in members if r["attempts"]) if complete else None,
+    }
+
+
+def start_set_problem(problem_store, set_store, set_id, problem_text):
+    """Add the next problem to a set. One problem at a time, at most SET_SIZE."""
+    progress = set_progress(problem_store, set_store, set_id)
+    if progress["complete"]:
+        raise RuleError("This set is finished. Start a new set to keep practicing.")
+    if progress["current_problem_id"] is not None:
+        raise RuleError("Finish the current problem before starting the next one.")
+    return start_problem(problem_store, problem_text, set_id=set_id)

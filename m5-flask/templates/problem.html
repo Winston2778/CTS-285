@@ -11,7 +11,11 @@
   {% endif %}
 {% endif %}
 {% if status.finished %}
-  <p><a href="/">Try another problem</a></p>
+  {% if status.set_id %}
+    <p><a href="/set/{{ status.set_id }}">Next: back to your set</a></p>
+  {% else %}
+    <p><a href="/">Try another problem</a></p>
+  {% endif %}
 {% else %}
   {% if status.verdict %}<p>Try again on the same problem.</p>{% endif %}
   <form method="post" action="/problem/{{ status.problem_id }}/answer">

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>Practice set of {{ progress.size }}</h2>
+{% if error %}<p role="alert" class="error">! {{ error }}</p>{% endif %}
+{% if progress.complete %}
+  <p>Set finished.</p>
+  <p class="score">Right answers: <span id="score-right">{{ progress.right }}</span>
+     out of <span id="score-tried">{{ progress.tried }}</span> problems tried.</p>
+  <form method="post" action="/set"><button type="submit">Start a new set</button></form>
+{% else %}
+  <p class="progress">{{ progress.finished }} of {{ progress.size }} problems finished.</p>
+  {% if progress.current_problem_id %}
+    <p><a href="/problem/{{ progress.current_problem_id }}">Continue the current problem</a></p>
+  {% else %}
+    <form method="post" action="/set/{{ progress.set_id }}/problem">
+      <label>Problem {{ progress.started + 1 }} of {{ progress.size }} (like 12 + 5):
+        <input name="problem" value="{{ text }}" autofocus></label>
+      <button type="submit">Start</button>
+    </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

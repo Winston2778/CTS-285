@@ -108,9 +108,9 @@ This backlog uses the current version of `docs/requirements.md`, which includes 
 - Given I have completed a set of 10 problems, when the set ends, then the system also displays the number of problems tried.
 - Given the system displays my score, when I compare it to the results shown during the set, then the number of right answers equals the number of answers the system marked right.
 
-**Relative Effort:** S — It adds one summary display at the end of a set using results that already exist.
+**Relative Effort:** S — Revised after the Flask build (`docs/decisions/m5-extension-us04-score.md`). It is more than one summary display: it needs a new kind of record (the set), a way to say which problems belong to it, and a rule for when a set ends. It stayed small because the score is derived from outcomes US-01 and US-02 already store.
 
-**Dependency / Constraint:** Depends on US-01. How a second-try answer from US-02 is counted follows whatever the system marks right, so the story does not need a separate scoring rule.
+**Dependency / Constraint:** Depends on US-01. How a second-try answer from US-02 is counted follows whatever the system marks right, so the story does not need a separate scoring rule. Confirmed by test: a problem right on the second try counts as right and a revealed problem does not. A set in progress is lost when the server restarts until saved progress (FR-05, Q-04) is decided. Q-07 asks what "problems tried" adds.
 
 **Priority:** 4
 

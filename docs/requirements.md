@@ -75,6 +75,7 @@ DataMan is a 1977 Texas Instruments handheld math-practice device that is being 
 - **Q-04:** How will the system recognize a student who returns to saved progress? FR-05 requires saved progress, but the account/session approach has not been decided.
 - **Q-05:** Which web browsers and devices must the system support? (Referenced by NFR-02.)
 - **Q-06:** What pass threshold should observation of a student working without adult help meet? (Referenced by NFR-01, and it would also apply to NFR-03.)
+- **Q-07:** FR-03 asks for the number of right answers *and* the number of problems tried after 10 problems. If a set ends only when 10 problems are finished, "tried" is always 10 and adds nothing. Can a student skip or abandon a problem in the original DataMan (E-02, manual pp. 3, 20), so that tried can be less than 10? Found while implementing US-04; see `docs/decisions/m5-extension-us04-score.md`.
 
 ## Final Quality Check
 
